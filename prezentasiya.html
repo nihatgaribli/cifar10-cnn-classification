@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Şəkillərin təsnifatı üçün CNN — CIFAR-10</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05080F; overflow: hidden; }
+  section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+            transform-origin: 0 0; overflow: hidden; }
+  @media screen { section:not(.active) { display: none !important; } }
+  section h1, section h2, section h3, section p, section ul, section table { margin: 0; }
+  section ul { padding-left: 1.1em; }
+  section table { border-collapse: collapse; width: 100%; }
+  section th, section td { padding: 0.35em 0.6em; border-bottom: 1px solid rgba(128,128,128,0.25); }
+  section aside { display: none; }
+  #counter { position: fixed; right: 16px; bottom: 12px; font: 13px 'IBM Plex Mono', monospace;
+             color: #8391A6; opacity: 0.7; }
+  @media print {
+    @page { size: 1920px 1080px; margin: 0; }
+    html, body { overflow: visible; height: auto; background: none; }
+    section { position: relative; transform: none !important; break-after: page; }
+    #counter { display: none; }
+  }
+</style>
+</head>
+<body>
+<section id="cover" data-transition="fade" style="background:radial-gradient(circle at 78% 32%, #1C2B4D 0%, #0D1321 62%);color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:row;align-items:center;gap:96px">
+<div style="flex:1;display:flex;flex-direction:column;gap:40px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">SÜNİ İNTELLEKT · SƏRBƏST İŞ</p>
+<h1 style="font-size:88px;font-weight:600;line-height:1.08;color:#ECEFF4">Şəkillərin təsnifatı üçün CNN modelinin hazırlanması</h1>
+<p style="font-size:32px;color:#9AA7BA;line-height:1.4">CIFAR-10 · PyTorch · VGG tipli konvolyusiya şəbəkəsi</p>
+<div style="display:flex;flex-direction:row;gap:24px;align-items:center">
+<div style="width:48px;height:4px;background:#F2A65A"></div>
+<p style="font-size:28px;color:#ECEFF4">Nihat Qəribli · AzTU · Oktyabr 2026</p>
+</div>
+</div>
+<div style="width:420px;display:flex;flex-direction:column;gap:32px;align-items:start">
+<svg aria-label="8×8 xüsusiyyət xəritəsini xatırladan piksel mozaikası" width="362" height="362" viewBox="0 0 362 362" xmlns="http://www.w3.org/2000/svg">
+<g fill="#7AA2F7">
+<rect x="0" y="0" width="40" height="40" rx="6" opacity="0.08"/><rect x="46" y="0" width="40" height="40" rx="6" opacity="0.08"/><rect x="92" y="0" width="40" height="40" rx="6" opacity="0.18"/><rect x="138" y="0" width="40" height="40" rx="6" opacity="0.18"/><rect x="184" y="0" width="40" height="40" rx="6" opacity="0.18"/><rect x="230" y="0" width="40" height="40" rx="6" opacity="0.18"/><rect x="276" y="0" width="40" height="40" rx="6" opacity="0.08"/><rect x="322" y="0" width="40" height="40" rx="6" opacity="0.08"/>
+<rect x="0" y="46" width="40" height="40" rx="6" opacity="0.08"/><rect x="46" y="46" width="40" height="40" rx="6" opacity="0.18"/><rect x="92" y="46" width="40" height="40" rx="6" opacity="0.28"/><rect x="138" y="46" width="40" height="40" rx="6" opacity="0.38"/><rect x="184" y="46" width="40" height="40" rx="6" opacity="0.38"/><rect x="230" y="46" width="40" height="40" rx="6" opacity="0.28"/><rect x="276" y="46" width="40" height="40" rx="6" opacity="0.18"/><rect x="322" y="46" width="40" height="40" rx="6" opacity="0.08"/>
+<rect x="0" y="92" width="40" height="40" rx="6" opacity="0.18"/><rect x="46" y="92" width="40" height="40" rx="6" opacity="0.28"/><rect x="92" y="92" width="40" height="40" rx="6" opacity="0.48"/><rect x="138" y="92" width="40" height="40" rx="6" opacity="0.68"/><rect x="184" y="92" width="40" height="40" rx="6" opacity="0.68"/><rect x="230" y="92" width="40" height="40" rx="6" opacity="0.48"/><rect x="276" y="92" width="40" height="40" rx="6" opacity="0.28"/><rect x="322" y="92" width="40" height="40" rx="6" opacity="0.18"/>
+<rect x="0" y="138" width="40" height="40" rx="6" opacity="0.18"/><rect x="46" y="138" width="40" height="40" rx="6" opacity="0.38"/><rect x="92" y="138" width="40" height="40" rx="6" opacity="0.68"/><rect x="230" y="138" width="40" height="40" rx="6" opacity="0.58"/><rect x="276" y="138" width="40" height="40" rx="6" opacity="0.38"/><rect x="322" y="138" width="40" height="40" rx="6" opacity="0.18"/>
+<rect x="0" y="184" width="40" height="40" rx="6" opacity="0.18"/><rect x="46" y="184" width="40" height="40" rx="6" opacity="0.38"/><rect x="92" y="184" width="40" height="40" rx="6" opacity="0.68"/><rect x="230" y="184" width="40" height="40" rx="6" opacity="0.68"/><rect x="276" y="184" width="40" height="40" rx="6" opacity="0.38"/><rect x="322" y="184" width="40" height="40" rx="6" opacity="0.18"/>
+<rect x="0" y="230" width="40" height="40" rx="6" opacity="0.18"/><rect x="46" y="230" width="40" height="40" rx="6" opacity="0.28"/><rect x="92" y="230" width="40" height="40" rx="6" opacity="0.48"/><rect x="138" y="230" width="40" height="40" rx="6" opacity="0.58"/><rect x="184" y="230" width="40" height="40" rx="6" opacity="0.68"/><rect x="230" y="230" width="40" height="40" rx="6" opacity="0.48"/><rect x="276" y="230" width="40" height="40" rx="6" opacity="0.28"/><rect x="322" y="230" width="40" height="40" rx="6" opacity="0.18"/>
+<rect x="0" y="276" width="40" height="40" rx="6" opacity="0.08"/><rect x="46" y="276" width="40" height="40" rx="6" opacity="0.18"/><rect x="92" y="276" width="40" height="40" rx="6" opacity="0.28"/><rect x="138" y="276" width="40" height="40" rx="6" opacity="0.38"/><rect x="184" y="276" width="40" height="40" rx="6" opacity="0.38"/><rect x="230" y="276" width="40" height="40" rx="6" opacity="0.28"/><rect x="276" y="276" width="40" height="40" rx="6" opacity="0.18"/><rect x="322" y="276" width="40" height="40" rx="6" opacity="0.08"/>
+<rect x="0" y="322" width="40" height="40" rx="6" opacity="0.08"/><rect x="46" y="322" width="40" height="40" rx="6" opacity="0.08"/><rect x="92" y="322" width="40" height="40" rx="6" opacity="0.18"/><rect x="138" y="322" width="40" height="40" rx="6" opacity="0.18"/><rect x="184" y="322" width="40" height="40" rx="6" opacity="0.18"/><rect x="230" y="322" width="40" height="40" rx="6" opacity="0.18"/><rect x="276" y="322" width="40" height="40" rx="6" opacity="0.08"/><rect x="322" y="322" width="40" height="40" rx="6" opacity="0.08"/>
+</g>
+<g fill="#F2A65A">
+<rect x="138" y="138" width="40" height="40" rx="6"/><rect x="184" y="138" width="40" height="40" rx="6" opacity="0.85"/><rect x="138" y="184" width="40" height="40" rx="6" opacity="0.85"/><rect x="184" y="184" width="40" height="40" rx="6"/>
+</g>
+</svg>
+<div style="display:flex;flex-direction:column;gap:8px">
+<p style="font-size:136px;font-weight:600;line-height:1;color:#7AA2F7;letter-spacing:-3px">92.87%</p>
+<p style="font-size:28px;color:#9AA7BA">test dəqiqliyi · 10 000 şəkil</p>
+</div>
+</div>
+<aside>Salam. Bu işdə CIFAR-10 bazasında 10 sinifli şəkil təsnifatı üçün konvolyusiya neyron şəbəkəsi hazırlamışam. Əsas model VGG tipli CNN-dir və test dəstində 92.87% dəqiqlik göstərir. Sağdakı 8×8 mozaika modelin son konvolyusiya qatının xüsusiyyət xəritəsini xatırladır: ən isti xanalar obyektin yerləşdiyi bölgədir.</aside>
+</section>
+<section id="overview" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">NƏTİCƏ BİR BAXIŞDA</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Əsas model 10 şəkildən 9-dan çoxunu düzgün tanıyır</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#161E2E;border:1px solid #263247;border-radius:20px;padding:40px">
+<p style="font-size:80px;font-weight:600;line-height:1.05;color:#7AA2F7;letter-spacing:-2px">92.87%</p>
+<p style="font-size:26px;color:#9AA7BA;line-height:1.35">Test dəqiqliyi (top-1), 10 000 şəkil</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#161E2E;border:1px solid #263247;border-radius:20px;padding:40px">
+<p style="font-size:80px;font-weight:600;line-height:1.05;color:#ECEFF4;letter-spacing:-2px">99.16%</p>
+<p style="font-size:26px;color:#9AA7BA;line-height:1.35">Top-3 dəqiqlik: düzgün sinif ilk 3 proqnozda</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#161E2E;border:1px solid #263247;border-radius:20px;padding:40px">
+<p style="font-size:80px;font-weight:600;line-height:1.05;color:#ECEFF4;letter-spacing:-2px">1.15M</p>
+<p style="font-size:26px;color:#9AA7BA;line-height:1.35">Öyrədilən parametr (1 148 874)</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px;background:#161E2E;border:1px solid #263247;border-radius:20px;padding:40px">
+<p style="font-size:80px;font-weight:600;line-height:1.05;color:#ECEFF4;letter-spacing:-2px">117 s</p>
+<p style="font-size:26px;color:#9AA7BA;line-height:1.35">40 epoxa öyrətmə, RTX 5070 Laptop GPU</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:20px">
+<p style="font-size:28px;color:#9AA7BA">Baza modellə müqayisə — test dəqiqliyi</p>
+<div style="display:flex;flex-direction:row;align-items:center;gap:32px">
+<p style="width:300px;font-size:28px;color:#ECEFF4">Sadə CNN</p>
+<div style="flex:1;height:52px;display:flex;flex-direction:row;background:#1A2234;border-radius:10px">
+<div style="width:70.7%;background:#F2A65A;border-radius:10px"></div>
+</div>
+<p style="width:200px;font-size:32px;font-weight:600;color:#F2A65A;text-align:right">70.70%</p>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:32px">
+<p style="width:300px;font-size:28px;color:#ECEFF4">VGG tipli CNN</p>
+<div style="flex:1;height:52px;display:flex;flex-direction:row;background:#1A2234;border-radius:10px">
+<div style="width:92.87%;background:#7AA2F7;border-radius:10px"></div>
+</div>
+<p style="width:200px;font-size:32px;font-weight:600;color:#7AA2F7;text-align:right">92.87%</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">02</p>
+<aside>Əvvəlcə əsas nəticə. VGG tipli model test dəstində 92.87% dəqiqlik göstərir, top-3 dəqiqlik isə 99.16%-dir: demək olar ki, hər şəkildə düzgün sinif modelin ilk üç təxmini arasındadır. Model cəmi 1.15 milyon parametrlidir və 40 epoxa təxminən 2 dəqiqəyə öyrədilir. Sadə baza CNN-in dəqiqliyi 70.70%-dir, yəni fərq 22.2 faiz bəndidir.</aside>
+</section>
+<section id="pipeline" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">İŞİN STRUKTURU</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Tapşırıq altı ardıcıl mərhələdə yerinə yetirilib</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-top:4px solid #2E5BBA;border-radius:16px;padding:36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">01</p>
+<h3 style="font-size:36px;font-weight:600;color:#141A26">Baza seçimi</h3>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">CIFAR-10: 60 000 rəngli şəkil, 10 balanslı sinif</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-top:4px solid #2E5BBA;border-radius:16px;padding:36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">02</p>
+<h3 style="font-size:36px;font-weight:600;color:#141A26">Əvvəlcədən emal</h3>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Stratifikasiyalı bölgü, normallaşdırma, GPU-da augmentasiya</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-top:4px solid #2E5BBA;border-radius:16px;padding:36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">03</p>
+<h3 style="font-size:36px;font-weight:600;color:#141A26">Arxitektura</h3>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Sadə CNN (baza) və VGG tipli CNN (əsas model)</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-top:4px solid #2E5BBA;border-radius:16px;padding:36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">04</p>
+<h3 style="font-size:36px;font-weight:600;color:#141A26">Öyrətmə</h3>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">SGD + Nesterov, OneCycle, label smoothing, bfloat16</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-top:4px solid #2E5BBA;border-radius:16px;padding:36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">05</p>
+<h3 style="font-size:36px;font-weight:600;color:#141A26">Qiymətləndirmə</h3>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Test dəqiqliyi, top-3, precision / recall / F1, qarışıqlıq matrisi</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-top:4px solid #2E5BBA;border-radius:16px;padding:36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">06</p>
+<h3 style="font-size:36px;font-weight:600;color:#141A26">Vizuallaşdırma</h3>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Əyrilər, filtrlər, xüsusiyyət xəritələri, Grad-CAM, t-SNE</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">03</p>
+<aside>İş altı mərhələdən ibarətdir və prezentasiya da bu ardıcıllıqla gedir: bazanın seçilməsi, əvvəlcədən emal, arxitektura, öyrətmə, qiymətləndirmə və vizuallaşdırma. Bütün kod bir Jupyter notebook-dadır və PyTorch ilə yazılıb.</aside>
+</section>
+<section id="dataset" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">01 · BAZA</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">CIFAR-10: kiçik, amma çətin etalon baza</h2>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;gap:64px">
+<div style="display:flex;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/01_numune_sekiller.png" alt="CIFAR-10-un hər sinfindən 10 təsadüfi şəkil: təyyarə, avtomobil, quş, pişik, maral, it, qurbağa, at, gəmi, yük maşını" style="width:560px;height:596px;object-fit:contain">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:40px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+<div style="display:flex;flex-direction:column;gap:6px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:44px;font-weight:600;color:#7AA2F7">60 000</p>
+<p style="font-size:24px;color:#9AA7BA">rəngli şəkil</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:44px;font-weight:600;color:#7AA2F7">32×32×3</p>
+<p style="font-size:24px;color:#9AA7BA">piksel, RGB kanallar</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:44px;font-weight:600;color:#7AA2F7">10 × 6 000</p>
+<p style="font-size:24px;color:#9AA7BA">sinif × şəkil, tam balanslı</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:44px;font-weight:600;color:#7AA2F7">50k / 10k</p>
+<p style="font-size:24px;color:#9AA7BA">öyrətmə / test bölgüsü</p>
+</div>
+</div>
+<ul style="font-size:28px;line-height:1.4;color:#ECEFF4;display:flex;flex-direction:column;gap:14px">
+<li>Etalon baza: nəticə ədəbiyyatla birbaşa müqayisə olunur</li>
+<li>MNIST-dən xeyli çətindir: fon, bucaq və işıq müxtəlifdir</li>
+<li>Oxşar sinif cütləri var: pişik / it, avtomobil / yük maşını</li>
+<li>Balanslı olduğu üçün dəqiqlik (accuracy) düzgün metrikadır</li>
+</ul>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">04</p>
+<aside>CIFAR-10 kompüter görməsində ən çox istifadə olunan etalon bazalardan biridir. 60 min rəngli şəkil var, hər sinifdə 6 min, ölçü cəmi 32×32 pikseldir. Kiçik ölçü modeli adi GPU-da bir neçə dəqiqəyə öyrətməyə imkan verir, amma tapşırıq MNIST-dən xeyli çətindir: obyektlər müxtəlif fon və bucaqlarda çəkilib, pişik və it kimi siniflər bir-birinə çox oxşayır. Siniflər tam balanslı olduğu üçün dəqiqlik burada etibarlı metrikadır.</aside>
+</section>
+<section id="preprocess" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">02 · ƏVVƏLCƏDƏN EMAL</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Test dəsti model seçiminə heç vaxt toxunmur</h2>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div style="height:112px;display:flex;flex-direction:row;border-radius:14px;overflow:hidden">
+<div style="width:75%;background:#2E5BBA;padding:20px 28px;display:flex;flex-direction:column;justify-content:center;gap:2px">
+<p style="font-size:24px;color:#C9D7F5">Öyrətmə (train)</p>
+<p style="font-size:32px;font-weight:600;color:#FBFAF7">45 000</p>
+</div>
+<div style="width:8.33%;background:#A6561C;padding:20px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px">
+<p style="font-size:24px;color:#F6DEC9">Val</p>
+<p style="font-size:24px;font-weight:600;color:#FBFAF7">5 000</p>
+</div>
+<div style="width:16.67%;background:#141A26;padding:20px 24px;display:flex;flex-direction:column;justify-content:center;gap:2px">
+<p style="font-size:24px;color:#AEB8C8">Test</p>
+<p style="font-size:32px;font-weight:600;color:#FBFAF7">10 000</p>
+</div>
+</div>
+<p style="font-size:24px;color:#5F6B7C">Validation: hər sinifdən düz 500 şəkil (stratifikasiya, seed 42). Test dəsti yalnız ən sonda, bir dəfə qiymətləndirilir.</p>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px">
+<div style="display:flex;flex-direction:column;gap:16px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px">
+<h3 style="font-size:34px;font-weight:600;color:#141A26">[0, 1] miqyaslama</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:28px;color:#2E5BBA;background:#E9EEF8;border-radius:8px;padding:12px 16px">x = x / 255</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">uint8 piksellər float32-yə çevrilir: ədədi sabitlik üçün</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px">
+<h3 style="font-size:34px;font-weight:600;color:#141A26">Kanal üzrə normallaşdırma</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:28px;color:#2E5BBA;background:#E9EEF8;border-radius:8px;padding:12px 16px">x = (x − μ) / σ</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">μ = (0.491, 0.482, 0.447)<br>σ = (0.247, 0.244, 0.262)</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:16px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px">
+<h3 style="font-size:34px;font-weight:600;color:#141A26">Məlumat sızması yoxdur</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:28px;color:#2E5BBA;background:#E9EEF8;border-radius:8px;padding:12px 16px">μ, σ ← yalnız train</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Ən yaxşı epoxa validation ilə seçilir, test ilə yox</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">05</p>
+<aside>50 min öyrətmə şəklindən 5 mini validation üçün ayırdım, hər sinifdən düz 500 şəkil. Piksellər 255-ə bölünür, sonra hər kanaldan orta çıxılır və standart meyilə bölünür. Vacib məqam: orta və standart meyil yalnız 45 min train şəklindən hesablanır, ən yaxşı epoxa isə validation ilə seçilir. Test dəsti yalnız ən sonda bir dəfə istifadə olunur, buna görə test nəticəsi şişirdilmiş deyil.</aside>
+</section>
+<section id="augment" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">02 · AUGMENTASİYA</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Augmentasiya birbaşa GPU-da, vektorlaşdırılmış şəkildə</h2>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;gap:56px">
+<div style="width:880px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/03_augmentasiya.png" alt="Dörd şəkil, hər biri orijinal və 8 təsadüfi augmentasiya variantı ilə: kəsim və üfüqi əksetmə" style="width:856px;height:404px;object-fit:contain">
+</div>
+<div style="display:flex;flex-direction:row;gap:24px">
+<div style="flex:1;display:flex;flex-direction:column;gap:4px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:20px 28px">
+<p style="font-size:44px;font-weight:600;color:#7AA2F7">≈ 553 MB</p>
+<p style="font-size:24px;color:#9AA7BA">bütün train dəsti GPU yaddaşında</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:4px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:20px 28px">
+<p style="font-size:44px;font-weight:600;color:#7AA2F7">≈ 2.9 s</p>
+<p style="font-size:24px;color:#9AA7BA">bir epoxa, DataLoader olmadan</p>
+</div>
+</div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:32px">
+<div style="display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">1</p>
+<p style="font-size:28px;color:#ECEFF4">Reflect padding 4 px → 40×40</p>
+</div>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">2</p>
+<p style="font-size:28px;color:#ECEFF4">Təsadüfi 32×32 kəsim · 81 variant</p>
+</div>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">3</p>
+<p style="font-size:28px;color:#ECEFF4">Üfüqi əksetmə, ehtimal p = 0.5</p>
+</div>
+<p style="font-size:26px;color:#9AA7BA">Yalnız öyrətmədə; validation və test dəyişmir</p>
+</div>
+<div style="display:flex;flex-direction:column;background:#111827;border:1px solid #263247;border-radius:16px;padding:28px 32px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;line-height:1.55;color:#C8D3E6">xp = F.pad(x, (4,4,4,4), "reflect")<br>i = torch.randint(0, 9, (n,))<br>j = torch.randint(0, 9, (n,))<br><span style="color:#8391A6"># fancy indexing ilə kəsim</span><br>out = xp[batch, chan, rows, cols]<br>flip = torch.rand(n) &lt; 0.5<br>out = where(flip, out.flip(3), out)</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">06</p>
+<aside>Augmentasiya modelə hər epoxada eyni şəklin fərqli variantını göstərir və overfitting-i azaldır. Şəkil 4 piksel reflect padding ilə 40×40-a böyüdülür, sonra təsadüfi 32×32 hissə kəsilir: 9×9, yəni 81 mümkün sürüşmə. Üstəlik 50% ehtimalla üfüqi əksetmə edilir. Bütün baza GPU yaddaşında saxlanılır və augmentasiya bir batch üçün indeksləmə ilə, dövrsüz edilir. Buna görə DataLoader lazım deyil və bir epoxa təxminən 3 saniyə çəkir.</aside>
+</section>
+<section id="architecture" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">03 · ARXİTEKTURA</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Əsas model: üç bloklu VGG tipli CNN</h2>
+</div>
+<div style="display:flex;flex-direction:row;align-items:start;gap:16px">
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="height:280px;display:flex;flex-direction:row;align-items:center;justify-content:center">
+<div style="width:20px;height:260px;background:#D9E2F2;border-radius:4px;box-shadow:8px -8px 0 #8C9BB5"></div>
+</div>
+<p style="font-size:28px;font-weight:600;color:#ECEFF4">Giriş</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">3×32×32</p>
+<p style="font-size:24px;line-height:1.35;color:#9AA7BA">normallaşdırılmış RGB</p>
+</div>
+<div style="width:48px;height:280px;display:flex;flex-direction:column;justify-content:center">
+<svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true"><line x1="0" y1="7" x2="44" y2="7" stroke="#5A6B88" stroke-width="2"/><path d="M37,2 L45,7 L37,12" fill="none" stroke="#5A6B88" stroke-width="2"/></svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="height:280px;display:flex;flex-direction:row;align-items:center;justify-content:center">
+<div style="width:48px;height:150px;background:#3D5FA8;border-radius:4px;box-shadow:10px -10px 0 #2A4170"></div>
+</div>
+<p style="font-size:28px;font-weight:600;color:#ECEFF4">Blok 1 · 64</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">64×16×16</p>
+<p style="font-size:24px;line-height:1.35;color:#9AA7BA">MaxPool 2×2, Dropout 0.1</p>
+</div>
+<div style="width:48px;height:280px;display:flex;flex-direction:column;justify-content:center">
+<svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true"><line x1="0" y1="7" x2="44" y2="7" stroke="#5A6B88" stroke-width="2"/><path d="M37,2 L45,7 L37,12" fill="none" stroke="#5A6B88" stroke-width="2"/></svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="height:280px;display:flex;flex-direction:row;align-items:center;justify-content:center">
+<div style="width:80px;height:92px;background:#5079CF;border-radius:4px;box-shadow:12px -12px 0 #34518F"></div>
+</div>
+<p style="font-size:28px;font-weight:600;color:#ECEFF4">Blok 2 · 128</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">128×8×8</p>
+<p style="font-size:24px;line-height:1.35;color:#9AA7BA">MaxPool 2×2, Dropout 0.2</p>
+</div>
+<div style="width:48px;height:280px;display:flex;flex-direction:column;justify-content:center">
+<svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true"><line x1="0" y1="7" x2="44" y2="7" stroke="#5A6B88" stroke-width="2"/><path d="M37,2 L45,7 L37,12" fill="none" stroke="#5A6B88" stroke-width="2"/></svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="height:280px;display:flex;flex-direction:row;align-items:center;justify-content:center">
+<div style="width:124px;height:92px;background:#7AA2F7;border-radius:4px;box-shadow:14px -14px 0 #4B6DB8"></div>
+</div>
+<p style="font-size:28px;font-weight:600;color:#ECEFF4">Blok 3 · 256</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">256×8×8</p>
+<p style="font-size:24px;line-height:1.35;color:#9AA7BA">pooling yoxdur: Grad-CAM üçün 8×8</p>
+</div>
+<div style="width:48px;height:280px;display:flex;flex-direction:column;justify-content:center">
+<svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true"><line x1="0" y1="7" x2="44" y2="7" stroke="#5A6B88" stroke-width="2"/><path d="M37,2 L45,7 L37,12" fill="none" stroke="#5A6B88" stroke-width="2"/></svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="height:280px;display:flex;flex-direction:row;align-items:center;justify-content:center">
+<div style="width:18px;height:200px;background:#F2A65A;border-radius:4px"></div>
+</div>
+<p style="font-size:28px;font-weight:600;color:#ECEFF4">GAP</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">256</p>
+<p style="font-size:24px;line-height:1.35;color:#9AA7BA">Global Average Pooling</p>
+</div>
+<div style="width:48px;height:280px;display:flex;flex-direction:column;justify-content:center">
+<svg width="48" height="14" viewBox="0 0 48 14" aria-hidden="true"><line x1="0" y1="7" x2="44" y2="7" stroke="#5A6B88" stroke-width="2"/><path d="M37,2 L45,7 L37,12" fill="none" stroke="#5A6B88" stroke-width="2"/></svg>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:12px">
+<div style="height:280px;display:flex;flex-direction:row;align-items:center;justify-content:center">
+<div style="width:18px;height:72px;background:#F2A65A;border-radius:4px"></div>
+</div>
+<p style="font-size:28px;font-weight:600;color:#ECEFF4">Çıxış</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">10</p>
+<p style="font-size:24px;line-height:1.35;color:#9AA7BA">Dropout 0.3, Linear 256→10</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 36px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#ECEFF4">Hər blok = 2 × [ Conv 3×3, pad 1 → BatchNorm → ReLU ]</p>
+<p style="font-size:26px;color:#9AA7BA">1 148 874 parametr</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">07</p>
+<aside>Əsas model VGG ideyasına əsaslanır: üç blok, hər blokda iki 3×3 konvolyusiya, BatchNorm və ReLU. Fəza ölçüsü 32-dən 16-ya, sonra 8-ə enir, kanal sayı isə 64-dən 128-ə və 256-ya qalxır. Üçüncü blokdan sonra pooling yoxdur, ona görə son xüsusiyyət xəritəsi 8×8 qalır və Grad-CAM daha detallı olur. Sonda Global Average Pooling hər kanalı bir ədədə endirir və 256 ölçülü vektor tək Linear qatla 10 sinfə çevrilir.</aside>
+</section>
+<section id="design" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">03 · DİZAYN QƏRARLARI</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Hər arxitektura qərarının konkret səbəbi var</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px">
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:32px 36px">
+<h3 style="font-size:32px;font-weight:600;color:#141A26">3×3 nüvələr ardıcıllığı</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">18C² &lt; 25C² · −28%</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">İki 3×3 qat bir 5×5 qəbul sahəsini verir, üstəlik əlavə ReLU ilə</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:32px 36px">
+<h3 style="font-size:32px;font-weight:600;color:#141A26">Batch Normalization</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">max lr = 0.1 · bias=False</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Qat girişlərini sabitləşdirir, böyük öyrənmə sürətinə imkan verir</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:32px 36px">
+<h3 style="font-size:32px;font-weight:600;color:#141A26">Kanallar 2× artır</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">≈ 37.7M MAC hər blokda</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Fəza ölçüsü yarıya düşəndə hesablama həcmi bərabər qalır</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:32px 36px">
+<h3 style="font-size:32px;font-weight:600;color:#141A26">Global Average Pooling</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">təsnifatçı: 2 570 parametr</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Böyük Flatten → Linear qatını əvəz edir, overfitting zəifləyir</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:32px 36px">
+<h3 style="font-size:32px;font-weight:600;color:#141A26">Artan Dropout</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">0.1 → 0.2 → 0.3</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Dərin qatlar əzbərləməyə daha meyllidir, ona görə daha güclü</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:32px 36px">
+<h3 style="font-size:32px;font-weight:600;color:#141A26">Son blokda pooling yoxdur</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#2E5BBA">son xəritə 8×8</p>
+<p style="font-size:26px;line-height:1.4;color:#4F5B6D">Grad-CAM diqqət xəritəsi daha detallı alınır</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">08</p>
+<aside>Altı əsas qərar. Bir: iki 3×3 qat bir 5×5 qatla eyni qəbul sahəsini verir, amma C giriş və C çıxış kanalı üçün 25C² əvəzinə 18C² parametr tələb edir və araya əlavə ReLU girir. İki: BatchNorm öyrətməni sabitləşdirir, ona görə maksimum öyrənmə sürəti 0.1 ola bilir; BatchNorm öz sürüşməsini öyrəndiyi üçün konvolyusiyada bias söndürülüb. Üç: fəza ölçüsü yarıya düşəndə kanal sayı ikiqat artır, buna görə hər blokun ikinci konvolyusiyası təxminən 37.7 milyon vurma-toplama əməliyyatı edir. Dörd: Global Average Pooling təsnifatçını cəmi 2 570 parametrə endirir. Beş: dropout dərinliklə güclənir. Altı: son blokda pooling olmadığı üçün Grad-CAM 8×8 xəritə üzərində işləyir.</aside>
+</section>
+<section id="params" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">03 · PARAMETRLƏR</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Parametrlər harada yerləşir?</h2>
+</div>
+<div style="display:flex;flex-direction:column;gap:44px">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:row;justify-content:space-between">
+<p style="font-size:30px;font-weight:600;color:#F2A65A">Sadə CNN</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#ECEFF4">545 098</p>
+</div>
+<div style="height:72px;display:flex;flex-direction:row;background:#161E2E;border-radius:10px">
+<div style="width:47.45%;display:flex;flex-direction:row;gap:3px">
+<div style="width:3.56%;background:#8C5A2E;border-radius:8px 0 0 8px"></div>
+<div style="width:96.44%;background:#F2A65A;border-radius:0 8px 8px 0;padding:0 24px;display:flex;flex-direction:column;justify-content:center">
+<p style="font-size:26px;font-weight:600;color:#1A1208">Flatten 4096 → FC 128 · 524 416</p>
+</div>
+</div>
+</div>
+<p style="font-size:24px;color:#9AA7BA">Konvolyusiyalar: 19 392 (3.6%) · çıxış qatı: 1 290</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:row;justify-content:space-between">
+<p style="font-size:30px;font-weight:600;color:#7AA2F7">VGG tipli CNN</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#ECEFF4">1 148 874</p>
+</div>
+<div style="height:72px;display:flex;flex-direction:row;gap:3px">
+<div style="width:3.38%;background:#2E4A86;border-radius:8px 0 0 8px"></div>
+<div style="width:19.3%;background:#4B6DB8;padding:0 20px;display:flex;flex-direction:column;justify-content:center">
+<p style="font-size:24px;font-weight:600;color:#ECEFF4">Blok 2 · 221 696</p>
+</div>
+<div style="width:77.1%;background:#7AA2F7;padding:0 24px;display:flex;flex-direction:column;justify-content:center">
+<p style="font-size:26px;font-weight:600;color:#0D1321">Blok 3 · 885 760 (77.1%)</p>
+</div>
+<div style="width:0.22%;background:#F2A65A;border-radius:0 8px 8px 0"></div>
+</div>
+<p style="font-size:24px;color:#9AA7BA">Blok 1: 38 848 (3.4%) · Blok 2: 19.3% · təsnifatçı: 2 570 (0.2%)</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;gap:32px">
+<div style="flex:1;display:flex;flex-direction:row;align-items:center;gap:28px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:28px 36px">
+<p style="font-size:64px;font-weight:600;color:#F2A65A">96%</p>
+<p style="font-size:26px;line-height:1.4;color:#ECEFF4">Sadə CNN-in parametrlərinin 96%-i tək bir tam əlaqəli qatdadır</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:row;align-items:center;gap:28px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:28px 36px">
+<p style="font-size:64px;font-weight:600;color:#7AA2F7">99.8%</p>
+<p style="font-size:26px;line-height:1.4;color:#ECEFF4">VGG-də parametrlərin 99.8%-i xüsusiyyət çıxaran konvolyusiyalardadır</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">09</p>
+<aside>Zolaqların uzunluğu eyni miqyasdadır. Sadə CNN-in 545 min parametrinin 524 mini bir qatdadır: 64×8×8, yəni 4096 ölçülü vektoru 128 neyrona bağlayan tam əlaqəli qat. Bu qat əzbərləməyə çox meyllidir. VGG modelində isə parametrlərin 99.8%-i konvolyusiyalardadır, ən çoxu 256 kanallı üçüncü blokdadır, təsnifatçının özü isə Global Average Pooling sayəsində cəmi 2 570 parametrlidir. Yəni əsas model öz həcmini xüsusiyyət çıxarmağa xərcləyir.</aside>
+</section>
+<section id="models" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">03 · İKİ MODEL</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Baza model qərarların təsirini ölçmək üçündür</h2>
+</div>
+<table style="font-size:26px;color:#141A26;background:#FBFAF7;border-radius:16px">
+<tr style="background:#E8E4DB">
+<th style="width:30%;text-align:left;color:#4F5B6D">Xüsusiyyət</th>
+<th style="width:35%;text-align:left;color:#A6561C">Sadə CNN (baza)</th>
+<th style="width:35%;text-align:left;color:#2E5BBA">VGG tipli CNN (əsas)</th>
+</tr>
+<tr><td>Konvolyusiya qatları</td><td>2 (32, 64 kanal)</td><td>6 (64 → 128 → 256 kanal)</td></tr>
+<tr><td>Normallaşdırma</td><td>yoxdur</td><td>BatchNorm hər konvdan sonra</td></tr>
+<tr><td>Təsnifatçı</td><td>Flatten → FC 128 → 10</td><td>GAP → Dropout → FC 10</td></tr>
+<tr><td>Regulyarizasiya</td><td>yoxdur</td><td>Dropout, weight decay, label smoothing</td></tr>
+<tr><td>Augmentasiya</td><td>yoxdur</td><td>təsadüfi kəsim + əksetmə</td></tr>
+<tr><td>Optimallaşdırıcı</td><td>Adam, lr = 10⁻³ sabit</td><td>SGD + Nesterov, OneCycle</td></tr>
+<tr><td>Epoxa</td><td>20</td><td>40</td></tr>
+<tr style="background:#ECEFF6"><td>Parametr</td><td>545 098</td><td>1 148 874 (2.1×)</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">10</p>
+<aside>Baza model "minimal işləyən CNN"-dir: iki konvolyusiya, bir gizli tam əlaqəli qat, heç bir regulyarizasiya və augmentasiya yoxdur. O, əsas modelin irəliləyişini ölçmək üçün istinad nöqtəsidir. Əsas model parametr sayına görə cəmi 2.1 dəfə böyükdür, amma dərinlik, BatchNorm, GAP, regulyarizasiya və daha yaxşı öyrətmə rejimi ilə fərqlənir.</aside>
+</section>
+<section id="training" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">04 · ÖYRƏTMƏ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Öyrətmə konfiqurasiyası: əsas model</h2>
+</div>
+<table style="font-size:26px;color:#141A26;background:#FBFAF7;border-radius:16px">
+<tr style="background:#E8E4DB">
+<th style="width:26%;text-align:left;color:#4F5B6D">Parametr</th>
+<th style="width:36%;text-align:left;color:#4F5B6D">Dəyər</th>
+<th style="width:38%;text-align:left;color:#4F5B6D">Səbəb</th>
+</tr>
+<tr><td>Optimallaşdırıcı</td><td>SGD, momentum 0.9, Nesterov</td><td>CIFAR-da Adam-dan yaxşı ümumiləşdirir</td></tr>
+<tr><td>lr cədvəli</td><td>OneCycle, max 0.1, 15% isinmə</td><td>Az epoxada yüksək dəqiqlik</td></tr>
+<tr><td>Weight decay</td><td>5·10⁻⁴</td><td>L2 regulyarizasiya</td></tr>
+<tr><td>İtki funksiyası</td><td>Cross-entropy, smoothing 0.1</td><td>Həddən artıq əminliyin qarşısı</td></tr>
+<tr><td>Batch / epoxa</td><td>128 / 40</td><td>352 addım × 40 = 14 080 addım</td></tr>
+<tr><td>Dəqiqlik rejimi</td><td>bfloat16 autocast (GPU)</td><td>Sürət, dəqiqliyə təsirsiz</td></tr>
+<tr><td>Model seçimi</td><td>ən yüksək val dəqiqliyi</td><td>Test dəstinə baxmadan</td></tr>
+<tr><td>Təkrarlana bilmə</td><td>seed 42, cuDNN deterministic</td><td>Hər işə salmada eyni rəqəmlər</td></tr>
+</table>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">11</p>
+<aside>Əsas model SGD ilə, Nesterov momentumu ilə öyrədilir: CIFAR-da bu, adətən Adam-dan daha yaxşı ümumiləşdirir. Öyrənmə sürəti OneCycle cədvəli ilə idarə olunur. Weight decay L2 regulyarizasiyadır, label smoothing isə modelin hədəfləri 100% əminliklə əzbərləməsinə imkan vermir. Batch 128, 40 epoxa, cəmi 14 080 addım. GPU-da bfloat16 istifadə olunur. Hər epoxadan sonra validation yoxlanılır və ən yaxşı çəki saxlanılır. Seed və deterministik cuDNN sayəsində nəticə eyni avadanlıqda tam təkrarlanır.</aside>
+</section>
+<section id="onecycle" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">04 · ÖYRƏNMƏ SÜRƏTİ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">OneCycle: sürətli isinmə, sonra kosinus azalma</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:64px">
+<div style="position:relative;width:860px;height:420px;padding:20px 20px 60px 80px">
+<svg aria-label="OneCycle öyrənmə sürəti: 6-cı epoxada 0.1-ə qalxır, sonra 40-cı epoxaya qədər kosinus əyrisi ilə sıfıra enir" width="760" height="340" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg">
+<g stroke="#263247" stroke-width="1">
+<line x1="0" y1="0" x2="760" y2="0"/><line x1="0" y1="85" x2="760" y2="85"/><line x1="0" y1="170" x2="760" y2="170"/><line x1="0" y1="255" x2="760" y2="255"/><line x1="0" y1="340" x2="760" y2="340"/>
+</g>
+<line x1="97.4" y1="0" x2="97.4" y2="340" stroke="#F2A65A" stroke-width="2" stroke-dasharray="6 6"/>
+<path d="M0.0,304.5 L19.5,244.7 L39.0,163.1 L58.5,81.5 L77.9,21.8 L97.4,0.0 L116.9,0.7 L136.4,2.9 L155.9,6.5 L175.4,11.5 L194.9,17.8 L214.4,25.5 L233.8,34.4 L253.3,44.4 L272.8,55.5 L292.3,67.6 L311.8,80.5 L331.3,94.3 L350.8,108.6 L370.3,123.5 L389.7,138.8 L409.2,154.4 L428.7,170.0 L448.2,185.7 L467.7,201.3 L487.2,216.6 L506.7,231.5 L526.2,245.8 L545.6,259.5 L565.1,272.5 L584.6,284.6 L604.1,295.7 L623.6,305.7 L643.1,314.6 L662.6,322.2 L682.1,328.5 L701.5,333.5 L721.0,337.1 L740.5,339.3 L760.0,340.0" fill="none" stroke="#7AA2F7" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
+<p style="position:absolute;left:0px;top:3px;width:64px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">0.10</p>
+<p style="position:absolute;left:0px;top:173px;width:64px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">0.05</p>
+<p style="position:absolute;left:0px;top:343px;width:64px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">0</p>
+<p style="position:absolute;left:50px;top:372px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">1</p>
+<p style="position:absolute;left:225px;top:372px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">10</p>
+<p style="position:absolute;left:420px;top:372px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">20</p>
+<p style="position:absolute;left:615px;top:372px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">30</p>
+<p style="position:absolute;left:810px;top:372px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">40</p>
+<p style="position:absolute;left:196px;top:200px;width:320px;font-size:24px;color:#F2A65A">pik: epoxa 6, lr = 0.1</p>
+<p style="position:absolute;left:330px;top:410px;width:300px;text-align:center;font-size:24px;color:#9AA7BA">Epoxa</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:28px 32px">
+<h3 style="font-size:30px;font-weight:600;color:#ECEFF4">İsinmə → azalma</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">0.004 → 0.1 → 4·10⁻⁷</p>
+<p style="font-size:24px;line-height:1.4;color:#9AA7BA">İlk 15% (6 epoxa) sürət artır, qalan 34 epoxa kosinus ilə enir</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:28px 32px">
+<h3 style="font-size:30px;font-weight:600;color:#ECEFF4">Label smoothing, ε = 0.1</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">q = (1 − ε)·y + ε / 10</p>
+<p style="font-size:24px;line-height:1.4;color:#9AA7BA">Hədəf: düzgün sinif 0.91, qalan hər sinif 0.01</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:28px 32px">
+<h3 style="font-size:30px;font-weight:600;color:#ECEFF4">Ən yaxşı checkpoint</h3>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">epoxa 39 · val 92.62%</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">12</p>
+<aside>Qrafik əsl öyrətmədən götürülüb. OneCycle cədvəlində öyrənmə sürəti 0.004-dən başlayır, ilk 6 epoxada 0.1-ə qalxır, sonra kosinus əyrisi ilə demək olar ki, sıfıra enir. Yüksək sürət mərhələsi modeli geniş, düz minimumlara aparır, sonda kiçik sürət isə dəqiq yığılmanı təmin edir. Label smoothing ilə hədəf vektoru düzgün sinif üçün 1 əvəzinə 0.91 olur. Ən yaxşı validation dəqiqliyi 39-cu epoxada, 92.62% alınıb.</aside>
+</section>
+<section id="curves" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">04 · ÖYRƏNMƏ ƏYRİLƏRİ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Baza model əzbərləyir, əsas model ümumiləşdirir</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<div style="position:relative;width:1080px;height:590px;padding:20px 10px 50px 70px">
+<svg aria-label="Train və validation dəqiqliyi epoxalar üzrə: sadə CNN-in train dəqiqliyi 98%-ə qalxır, validation isə 70%-də qalır; VGG modelinin validation dəqiqliyi 40 epoxada 92.5%-ə çatır" width="1000" height="520" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+<g stroke="#263247" stroke-width="1">
+<line x1="0" y1="0" x2="1000" y2="0"/><line x1="0" y1="86.7" x2="1000" y2="86.7"/><line x1="0" y1="173.3" x2="1000" y2="173.3"/><line x1="0" y1="260" x2="1000" y2="260"/><line x1="0" y1="346.7" x2="1000" y2="346.7"/><line x1="0" y1="433.3" x2="1000" y2="433.3"/><line x1="0" y1="520" x2="1000" y2="520"/>
+</g>
+<line x1="0" y1="61.8" x2="1000" y2="61.8" stroke="#7AA2F7" stroke-width="1.5" stroke-dasharray="2 6"/>
+<path d="M0.0,433.2 L25.6,311.8 L51.3,265.2 L76.9,230.1 L102.6,204.8 L128.2,178.9 L153.8,153.4 L179.5,133.3 L205.1,108.2 L230.8,88.5 L256.4,69.6 L282.1,55.0 L307.7,44.4 L333.3,36.0 L359.0,28.9 L384.6,21.3 L410.3,21.8 L435.9,18.3 L461.5,19.1 L487.2,18.3" fill="none" stroke="#F2A65A" stroke-width="3" stroke-dasharray="10 7"/>
+<path d="M0.0,357.1 L25.6,298.5 L51.3,273.2 L76.9,259.0 L102.6,271.1 L128.2,254.5 L153.8,256.9 L179.5,253.9 L205.1,251.5 L230.8,255.1 L256.4,251.0 L282.1,251.0 L307.7,259.8 L333.3,246.8 L359.0,256.4 L384.6,253.6 L410.3,256.9 L435.9,261.9 L461.5,256.2 L487.2,255.1" fill="none" stroke="#F2A65A" stroke-width="4" stroke-linejoin="round"/>
+<path d="M0.0,472.5 L25.6,326.9 L51.3,275.3 L76.9,235.0 L102.6,206.2 L128.2,184.1 L153.8,168.8 L179.5,155.3 L205.1,148.7 L230.8,141.1 L256.4,137.9 L282.1,130.7 L307.7,128.4 L333.3,125.6 L359.0,122.0 L384.6,117.8 L410.3,115.7 L435.9,112.3 L461.5,112.5 L487.2,107.9 L512.8,105.7 L538.5,104.7 L564.1,100.4 L589.7,97.9 L615.4,94.3 L641.0,92.1 L666.7,87.6 L692.3,85.1 L717.9,79.6 L743.6,75.0 L769.2,72.5 L794.9,66.2 L820.5,59.0 L846.2,53.3 L871.8,47.7 L897.4,43.6 L923.1,37.9 L948.7,33.9 L974.4,31.5 L1000.0,30.3" fill="none" stroke="#7AA2F7" stroke-width="3" stroke-dasharray="10 7"/>
+<path d="M0.0,401.8 L25.6,328.3 L51.3,294.0 L76.9,247.7 L102.6,241.1 L128.2,200.9 L153.8,188.2 L179.5,187.0 L205.1,158.3 L230.8,191.7 L256.4,135.4 L282.1,174.4 L307.7,174.2 L333.3,146.6 L359.0,148.5 L384.6,137.3 L410.3,136.4 L435.9,138.7 L461.5,122.9 L487.2,186.0 L512.8,144.0 L538.5,145.3 L564.1,149.2 L589.7,121.0 L615.4,136.6 L641.0,127.4 L666.7,107.5 L692.3,107.1 L717.9,100.2 L743.6,104.3 L769.2,91.0 L794.9,80.1 L820.5,83.4 L846.2,73.0 L871.8,73.1 L897.4,72.3 L923.1,69.5 L948.7,66.0 L974.4,64.0 L1000.0,65.0" fill="none" stroke="#7AA2F7" stroke-width="4" stroke-linejoin="round"/>
+<line x1="487.2" y1="22" x2="487.2" y2="251" stroke="#F2A65A" stroke-width="2"/>
+<line x1="994" y1="34" x2="994" y2="61" stroke="#7AA2F7" stroke-width="2"/>
+</svg>
+<p style="position:absolute;left:0px;top:3px;width:60px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">100%</p>
+<p style="position:absolute;left:0px;top:90px;width:60px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">90%</p>
+<p style="position:absolute;left:0px;top:176px;width:60px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">80%</p>
+<p style="position:absolute;left:0px;top:263px;width:60px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">70%</p>
+<p style="position:absolute;left:0px;top:350px;width:60px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">60%</p>
+<p style="position:absolute;left:0px;top:436px;width:60px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">50%</p>
+<p style="position:absolute;left:40px;top:550px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">1</p>
+<p style="position:absolute;left:271px;top:550px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">10</p>
+<p style="position:absolute;left:527px;top:550px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">20</p>
+<p style="position:absolute;left:784px;top:550px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">30</p>
+<p style="position:absolute;left:1020px;top:550px;width:60px;text-align:center;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">40</p>
+<p style="position:absolute;left:80px;top:24px;width:260px;font-size:24px;color:#7AA2F7">VGG test: 92.87%</p>
+<p style="position:absolute;left:400px;top:210px;width:150px;text-align:right;font-size:26px;font-weight:600;color:#F2A65A">+27.3 pp</p>
+<p style="position:absolute;left:910px;top:108px;width:150px;text-align:right;font-size:26px;font-weight:600;color:#7AA2F7">+4.0 pp</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:row;align-items:center;gap:16px"><div style="width:44px;height:4px;background:#7AA2F7"></div><p style="font-size:24px;color:#ECEFF4">VGG — validation</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:16px"><div style="width:44px;height:0px;border-top:4px dashed #7AA2F7"></div><p style="font-size:24px;color:#ECEFF4">VGG — train</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:16px"><div style="width:44px;height:4px;background:#F2A65A"></div><p style="font-size:24px;color:#ECEFF4">Sadə CNN — validation</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:16px"><div style="width:44px;height:0px;border-top:4px dashed #F2A65A"></div><p style="font-size:24px;color:#ECEFF4">Sadə CNN — train</p></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#161E2E;border:1px solid #263247;border-left:4px solid #F2A65A;border-radius:12px;padding:22px 26px">
+<p style="font-size:24px;font-weight:600;color:#F2A65A">Sadə CNN: overfitting</p>
+<p style="font-size:24px;line-height:1.4;color:#C3CCDA">Train 97.9%, val 70.6%. Val itkisi 6-cı epoxadan sonra 0.85 → 2.00 artır</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;background:#161E2E;border:1px solid #263247;border-left:4px solid #7AA2F7;border-radius:12px;padding:22px 26px">
+<p style="font-size:24px;font-weight:600;color:#7AA2F7">VGG: sağlam ümumiləşmə</p>
+<p style="font-size:24px;line-height:1.4;color:#C3CCDA">Train 96.5%, val 92.5%. Fərq 7 dəfə kiçikdir</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">13</p>
+<aside>Bu, hər iki modelin əsl öyrənmə tarixçəsidir. Narıncı xətlər sadə CNN-dir: train dəqiqliyi 98%-ə qədər qalxır, validation isə 4-cü epoxadan sonra 70% ətrafında dayanır. Validation itkisi 6-cı epoxadan sonra artmağa başlayır, bu klassik overfitting-dir: son epoxada train və validation arasında 27.3 faiz bəndi fərq var. Mavi xətlər VGG modelidir. Augmentasiya və dropout səbəbindən train dəqiqliyi daha yavaş artır, amma validation onu yaxından izləyir və fərq cəmi 4 faiz bəndidir. 20-ci epoxadakı enmə yüksək öyrənmə sürəti dövrünə düşür; sürət azaldıqca əyri sabitləşir.</aside>
+</section>
+<section id="results" data-transition="fade" style="background:linear-gradient(135deg, #1A3780 0%, #2B57B4 100%);color:#F5F7FC;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#DCE5F8;letter-spacing:3px">05 · TEST NƏTİCƏLƏRİ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#F5F7FC">2.1 dəfə çox parametr, 22 faiz bəndi yüksək dəqiqlik</h2>
+</div>
+<table style="font-size:28px;color:#F5F7FC">
+<tr style="background:#163070">
+<th style="width:22%;text-align:left;color:#DCE5F8">Model</th>
+<th style="width:13%;text-align:right;color:#DCE5F8">Parametr</th>
+<th style="width:10%;text-align:right;color:#DCE5F8">Train</th>
+<th style="width:10%;text-align:right;color:#DCE5F8">Val</th>
+<th style="width:12%;text-align:right;color:#DCE5F8">Test</th>
+<th style="width:11%;text-align:right;color:#DCE5F8">Top-3</th>
+<th style="width:11%;text-align:right;color:#DCE5F8">Test itki</th>
+<th style="width:11%;text-align:right;color:#DCE5F8">Vaxt</th>
+</tr>
+<tr><td>Sadə CNN</td><td>545 098</td><td>95.85%</td><td>71.52%</td><td>70.70%</td><td>92.19%</td><td>1.399</td><td>31 s</td></tr>
+<tr style="background:#3463C4"><td>VGG tipli CNN</td><td>1 148 874</td><td>96.37%</td><td>92.62%</td><td>92.87%</td><td>99.16%</td><td>0.266</td><td>117 s</td></tr>
+</table>
+<div style="display:flex;flex-direction:row;gap:32px">
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:rgba(245,247,252,0.1);border-radius:16px;padding:32px 36px">
+<p style="font-size:72px;font-weight:600;line-height:1.1;color:#F5F7FC">+22.2 pp</p>
+<p style="font-size:26px;line-height:1.4;color:#DCE5F8">test dəqiqliyi: 70.70% → 92.87%</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:rgba(245,247,252,0.1);border-radius:16px;padding:32px 36px">
+<p style="font-size:72px;font-weight:600;line-height:1.1;color:#F5F7FC">5.3× az</p>
+<p style="font-size:26px;line-height:1.4;color:#DCE5F8">test itkisi: 1.399 → 0.266</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px;background:rgba(245,247,252,0.1);border-radius:16px;padding:32px 36px">
+<p style="font-size:72px;font-weight:600;line-height:1.1;color:#F5F7FC">val ≈ test</p>
+<p style="font-size:26px;line-height:1.4;color:#DCE5F8">92.62% və 92.87%: ölçmə etibarlıdır</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1100px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#DCE5F8">Train/val: ən yaxşı epoxada · test: 10 000 şəkil, bir dəfə</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#DCE5F8">14</p>
+<aside>Hər iki model ən yaxşı validation çəkiləri ilə, öyrətmə zamanı heç vaxt görmədiyi 10 min test şəklində qiymətləndirilib. VGG modeli 92.87% dəqiqlik və 99.16% top-3 dəqiqlik göstərir. Test itkisi 5 dəfədən çox azalır. Diqqət edin ki, validation və test nəticələri bir-birinə çox yaxındır: bu, model seçimində test məlumatının sızmadığını və ölçmənin etibarlı olduğunu göstərir. Əsas fikir: fərqi parametr sayı yox, arxitektura və öyrətmə qərarları yaradır.</aside>
+</section>
+<section id="perclass" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">05 · SİNİFLƏR ÜZRƏ METRİKALAR</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Nəqliyyat asandır, pişik və it ən çətindir</h2>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;padding:0 0 6px 0">
+<p style="width:300px;font-size:24px;color:#5F6B7C">Sinif</p>
+<p style="flex:1;font-size:24px;color:#5F6B7C">F1 (ox 0.80-dən başlayır)</p>
+<p style="width:120px;text-align:right;font-size:24px;color:#5F6B7C">Precision</p>
+<p style="width:120px;text-align:right;font-size:24px;color:#5F6B7C">Recall</p>
+<p style="width:110px;text-align:right;font-size:24px;font-weight:600;color:#141A26">F1</p>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">gəmi</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:81%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.959</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.965</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.962</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">avtomobil</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:81%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.962</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.962</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.962</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">at</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:75.4%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.963</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.939</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.951</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">qurbağa</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:73.6%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.936</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.958</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.947</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">yük maşını</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:72.9%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.942</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.950</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.946</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">təyyarə</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:65.7%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.933</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.930</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.931</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">maral</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:63.4%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.912</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.942</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.927</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px">quş</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:58.2%;background:#2E5BBA;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.922</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.911</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.916</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px;font-weight:600;color:#A6561C">it · ən çətin 2-ci</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:42.8%;background:#D98A3D;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.889</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.882</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.886</p></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;height:46px"><p style="width:300px;font-size:26px;font-weight:600;color:#A6561C">pişik · ən çətin</p><div style="flex:1;height:28px;display:flex;flex-direction:row;background:#E8E4DB;border-radius:6px"><div style="width:28.9%;background:#D98A3D;border-radius:6px"></div></div><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.868</p><p style="width:120px;text-align:right;font-size:26px;color:#4F5B6D">0.848</p><p style="width:110px;text-align:right;font-size:26px;font-weight:600">0.858</p></div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1100px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">Macro F1 = weighted F1 = 0.9286 · hər sinifdə 1 000 test şəkli</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">15</p>
+<aside>Precision: model "X" dediyi şəkillərin neçə faizi həqiqətən X-dir. Recall: həqiqi X şəkillərinin neçə faizini model tapıb. F1 isə onların harmonik ortasıdır. Siniflər F1-ə görə ən asandan ən çətinə sıralanıb; zolaqlar fərqləri görünən etmək üçün 0.80-dən başlayır. Gəmi və avtomobil ən asan siniflərdir, F1 təxminən 0.96. Ən çətini pişikdir: recall 84.8%, ondan sonra it gəlir. Macro və weighted F1 eynidir, çünki siniflər balanslıdır.</aside>
+</section>
+<section id="confusion" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">05 · QARIŞIQLIQ MATRİSİ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Səhvlər vizual oxşar sinif cütlərində toplanır</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<div style="display:flex;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/06_qarisiqliq_matrisi.png" alt="Qarışıqlıq matrisi: solda şəkil sayları, sağda sətir üzrə normallaşdırılmış recall; diaqonal 0.85–0.96, ən böyük diaqonaldan kənar xanalar pişik–it" style="width:1100px;height:436px;object-fit:contain">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:20px">
+<p style="font-size:24px;color:#9AA7BA">Ən çox səhvlər (həqiqi → proqnoz)</p>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-direction:row;justify-content:space-between"><p style="font-size:24px;color:#ECEFF4">pişik → it</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">69</p></div><div style="height:10px;display:flex;flex-direction:row;background:#1A2234;border-radius:5px"><div style="width:100%;background:#F2A65A;border-radius:5px"></div></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-direction:row;justify-content:space-between"><p style="font-size:24px;color:#ECEFF4">it → pişik</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">68</p></div><div style="height:10px;display:flex;flex-direction:row;background:#1A2234;border-radius:5px"><div style="width:98.6%;background:#F2A65A;border-radius:5px"></div></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-direction:row;justify-content:space-between"><p style="font-size:24px;color:#ECEFF4">avtomobil → yük m.</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">28</p></div><div style="height:10px;display:flex;flex-direction:row;background:#1A2234;border-radius:5px"><div style="width:40.6%;background:#7AA2F7;border-radius:5px"></div></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-direction:row;justify-content:space-between"><p style="font-size:24px;color:#ECEFF4">yük m. → avtomobil</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">27</p></div><div style="height:10px;display:flex;flex-direction:row;background:#1A2234;border-radius:5px"><div style="width:39.1%;background:#7AA2F7;border-radius:5px"></div></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;flex-direction:row;justify-content:space-between"><p style="font-size:24px;color:#ECEFF4">təyyarə → gəmi</p><p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">25</p></div><div style="height:10px;display:flex;flex-direction:row;background:#1A2234;border-radius:5px"><div style="width:36.2%;background:#7AA2F7;border-radius:5px"></div></div></div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:20px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:18px 24px">
+<p style="font-size:44px;font-weight:600;color:#F2A65A">19%</p>
+<p style="font-size:24px;line-height:1.35;color:#C3CCDA">713 səhvin 137-si pişik ↔ it cütüdür</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">16</p>
+<aside>Qarışıqlıq matrisində sətirlər həqiqi sinif, sütunlar proqnozdur. Diaqonal güclüdür, səhvlər isə bir neçə xanada toplanır. 10 min test şəklindən 713-ü səhv təsnif olunub və onların 137-si, yəni təxminən beşdə biri, pişik ilə it arasındadır. Sonra avtomobil ilə yük maşını gəlir, 55 şəkil, və təyyarə ilə gəmi: hər ikisinin fonu çox vaxt mavi səmadır və ya sudur. Bu cütlər vizual olaraq bir-birinə ən yaxın siniflərdir, 32×32 ölçüdə isə onları ayıran detallar cəmi bir neçə pikseldir.</aside>
+</section>
+<section id="mistakes" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">05 · SƏHV ANALİZİ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Modelin ən əmin olduğu səhvlər nə deyir?</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<div style="display:flex;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/08_en_emin_sehvler.png" alt="Modelin 90–98% əminliklə səhv təsnif etdiyi 24 test şəkli, hər birinin proqnozu və həqiqi sinfi ilə" style="width:1200px;height:531px;object-fit:contain">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:8px;border-left:4px solid #F2A65A;padding:4px 0 4px 20px">
+<h3 style="font-size:28px;font-weight:600;color:#ECEFF4">Qeyri-müəyyən şəkillər</h3>
+<p style="font-size:24px;line-height:1.4;color:#9AA7BA">Bəzilərini insan da çətin ayırar; bir neçəsinin etiketi şübhəlidir</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;border-left:4px solid #7AA2F7;padding:4px 0 4px 20px">
+<h3 style="font-size:28px;font-weight:600;color:#ECEFF4">Kontekst yanıldır</h3>
+<p style="font-size:24px;line-height:1.4;color:#9AA7BA">Su fonu → «gəmi», səma fonu → «təyyarə»</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;border-left:4px solid #8391A6;padding:4px 0 4px 20px">
+<h3 style="font-size:28px;font-weight:600;color:#ECEFF4">Həddən artıq əminlik</h3>
+<p style="font-size:24px;line-height:1.4;color:#9AA7BA">Label smoothing-ə baxmayaraq səhvdə 90–98% ehtimal</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">17</p>
+<aside>Burada modelin ən yüksək əminliklə etdiyi 24 səhv göstərilib. Üç nümunə qrupu görünür. Birincisi, bəzi şəkillər həqiqətən qeyri-müəyyəndir: məsələn, birinci şəkil «pişik» etiketlidir, amma görünüşcə yaşıl qurbağaya oxşayır. İkincisi, model bəzən obyektə yox, fona baxır: su fonunda quş və ya təyyarə gəmi kimi, səmada yelkənli gəmi təyyarə kimi təsnif olunur. Üçüncüsü, label smoothing istifadə olunsa da, model səhv cavablarda belə 90%-dən yuxarı əminlik göstərir, yəni ehtimalların kalibrlənməsi hələ mükəmməl deyil.</aside>
+</section>
+<section id="features" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">06 · XÜSUSİYYƏT XƏRİTƏLƏRİ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Dərinlik artdıqca təmsil kənardan semantikaya keçir</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<div style="display:flex;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/10_xususiyyet_xeriteleri.png" alt="Giriş at şəkli və hər blokun ən aktiv 8 kanalı: blok 1 kənarları, blok 2 hissələri, blok 3 obyektin yerini aktivləşdirir" style="width:1100px;height:457px;object-fit:contain">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">Blok 1 · 32×32</p>
+<p style="font-size:26px;line-height:1.35;color:#ECEFF4">Kənarlar, kontur, tekstura</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">Blok 2 · 16×16</p>
+<p style="font-size:26px;line-height:1.35;color:#ECEFF4">Hissələr: bel, ayaq fraqmentləri</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">Blok 3 · 8×8</p>
+<p style="font-size:26px;line-height:1.35;color:#ECEFF4">Obyektin yeri: semantik aktivləşmə</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:14px;padding:16px">
+<img src="figures/09_filtrler.png" alt="Birinci konvolyusiya qatının 64 filtri RGB şəkil kimi" style="width:458px;height:123px;object-fit:contain;background:#FFFFFF;border-radius:8px">
+<p style="font-size:24px;color:#9AA7BA">1-ci qatın 64 filtri (3×3×3)</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">18</p>
+<aside>Düzgün tanınmış bir at şəklini modeldən keçirib hər blokun ən aktiv 8 kanalını göstərdim. Birinci blok 32×32 ölçüdə kənarları və teksturanı tutur: ikinci kanalda atın konturu aydın görünür. İkinci blok 16×16-da daha seçicidir, ayrı hissələrə reaksiya verir. Üçüncü blok 8×8-də artıq detal göstərmir, amma bütün kanallar obyektin yerləşdiyi bölgədə aktivləşir. Aşağıda birinci qatın 64 filtri var: onlar rəng keçidləri və istiqamətli kənar detektorlarıdır.</aside>
+</section>
+<section id="gradcam" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:40px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">06 · GRAD-CAM</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Model fona deyil, obyektin özünə baxır</h2>
+</div>
+<div style="display:flex;flex-direction:row;justify-content:center;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/11_gradcam.png" alt="Grad-CAM: 10 sinifin hər birindən bir şəkil və altında modelin diqqət xəritəsi; isti bölgələr obyektlərin üzərindədir" style="width:1600px;height:376px;object-fit:contain">
+</div>
+<div style="display:flex;flex-direction:row;gap:28px">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:26px;font-weight:600;color:#ECEFF4">1 · Qradiyent çəkiləri</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">αₖ = mean(∂yᶜ / ∂Aₖ)</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:26px;font-weight:600;color:#ECEFF4">2 · Çəkili cəm</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">CAM = ReLU(Σ αₖ · Aₖ)</p>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;background:#161E2E;border:1px solid #263247;border-radius:16px;padding:24px 28px">
+<p style="font-size:26px;font-weight:600;color:#ECEFF4">3 · Yüksəltmə</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">8×8 → 32×32, bilinear</p>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1340px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">Aₖ: son konvolyusiya qatının k-cı xəritəsi (256×8×8) · yᶜ: proqnoz sinfinin logiti</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">19</p>
+<aside>Grad-CAM modelin qərarını izah edir. Proqnoz edilən sinfin logitinin son konvolyusiya qatının hər xəritəsinə görə qradiyenti hesablanır, fəza üzrə ortalanır və bu, həmin xəritənin çəkisi olur. Xəritələrin çəkili cəmindən ReLU keçirilir və 8×8 nəticə 32×32-yə böyüdülür. Şəkillərdə görünür ki, isti bölgələr təyyarənin gövdəsində, quşun bədənində, itin başında, yük maşınının kabinəsindədir. Yəni model düzgün tanıdığı şəkillərdə həqiqətən obyektə baxır, fona yox.</aside>
+</section>
+<section id="tsne" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">06 · t-SNE</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Öyrənilmiş xüsusiyyət fəzası semantik quruluşa malikdir</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:64px">
+<div style="display:flex;background:#FFFFFF;border-radius:16px;padding:12px">
+<img src="figures/12_tsne.png" alt="2 000 test şəklinin 256 ölçülü xüsusiyyət vektorlarının t-SNE proyeksiyası: 10 sinif ayrı çoxluqlar əmələ gətirir, nəqliyyat solda, heyvanlar sağda" style="width:600px;height:498px;object-fit:contain">
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:28px">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#9AA7BA;background:#161E2E;border:1px solid #263247;border-radius:10px;padding:14px 20px">GAP vektoru (256) → t-SNE 2D · 2 000 şəkil · perplexity 30</p>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">01</p>
+<p style="font-size:28px;line-height:1.4;color:#ECEFF4">10 sinif ayrı-ayrı, sıx çoxluqlar əmələ gətirir</p>
+</div>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">02</p>
+<p style="font-size:28px;line-height:1.4;color:#ECEFF4">Nəqliyyat vasitələri bir tərəfdə, heyvanlar digər tərəfdə qruplaşır</p>
+</div>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#F2A65A">03</p>
+<p style="font-size:28px;line-height:1.4;color:#ECEFF4">Pişik və it çoxluqları bitişikdir: qarışıqlıq matrisi ilə tam uyğun</p>
+</div>
+<div style="display:flex;flex-direction:row;gap:20px;align-items:baseline">
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#7AA2F7">04</p>
+<p style="font-size:28px;line-height:1.4;color:#ECEFF4">Model sinifləri ayıran mənalı təmsilçilik öyrənib</p>
+</div>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">20</p>
+<aside>Son vizuallaşdırma: təsnifatçıdan əvvəlki 256 ölçülü xüsusiyyət vektorlarını 2 min test şəkli üçün t-SNE ilə iki ölçüyə endirdim. Model sinif adlarını bilmədən elə təmsilçilik öyrənib ki, on sinif ayrı çoxluqlar əmələ gətirir. Daha maraqlısı: avtomobil, yük maşını, gəmi və təyyarə bir tərəfdə, heyvanlar isə digər tərəfdə yerləşir. Pişik və it çoxluqları bir-birinə bitişikdir və bu, qarışıqlıq matrisində gördüyümüz ən böyük səhv cütü ilə üst-üstə düşür.</aside>
+</section>
+<section id="conclusions" data-transition="fade" style="background:#F3F1EC;color:#141A26;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#2E5BBA;letter-spacing:3px">07 · NƏTİCƏLƏR</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#141A26">Dörd əsas nəticə</h2>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">
+<div style="display:flex;flex-direction:row;align-items:center;gap:36px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px 40px">
+<p style="width:300px;font-size:56px;font-weight:600;color:#2E5BBA;letter-spacing:-1px">+22.2 pp</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:30px;font-weight:600;color:#141A26">Arxitektura həlledicidir</h3>
+<p style="font-size:24px;line-height:1.4;color:#4F5B6D">Cəmi 2.1× parametrlə: dərinlik, BatchNorm, GAP</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:36px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px 40px">
+<p style="width:300px;font-size:56px;font-weight:600;color:#2E5BBA;letter-spacing:-1px">27 → 4 pp</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:30px;font-weight:600;color:#141A26">Overfitting nəzarətdədir</h3>
+<p style="font-size:24px;line-height:1.4;color:#4F5B6D">Augmentasiya, dropout, weight decay, label smoothing</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:36px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px 40px">
+<p style="width:300px;font-size:56px;font-weight:600;color:#2E5BBA;letter-spacing:-1px">0.25 pp</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:30px;font-weight:600;color:#141A26">Ölçmə etibarlıdır</h3>
+<p style="font-size:24px;line-height:1.4;color:#4F5B6D">Val 92.62% ilə test 92.87% arasında fərq; sızma yoxdur</p>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:36px;background:#FBFAF7;border:1px solid #DDD8CE;border-radius:16px;padding:36px 40px">
+<p style="width:300px;font-size:56px;font-weight:600;color:#2E5BBA;letter-spacing:-1px">~2 dəq</p>
+<div style="flex:1;display:flex;flex-direction:column;gap:8px">
+<h3 style="font-size:30px;font-weight:600;color:#141A26">Səmərəli öyrətmə</h3>
+<p style="font-size:24px;line-height:1.4;color:#4F5B6D">OneCycle + GPU-da augmentasiya: 40 epoxa 117 s</p>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:row;align-items:center;gap:24px;background:#141A26;border-radius:16px;padding:28px 40px">
+<div style="width:6px;height:44px;background:#F2A65A;border-radius:3px"></div>
+<p style="font-size:30px;line-height:1.35;color:#F3F1EC">Grad-CAM və t-SNE modelin obyektə baxdığını və semantik təmsilçilik öyrəndiyini təsdiqləyir</p>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#5F6B7C">21</p>
+<aside>Yekun olaraq dörd nəticə. Birincisi, fərqi parametr sayı yox, arxitektura qərarları yaradır: model cəmi 2.1 dəfə böyükdür, amma 22 faiz bəndi daha dəqiqdir. İkincisi, regulyarizasiya train ilə validation arasındakı fərqi 27 faiz bəndindən 4-ə endirir. Üçüncüsü, validation və test dəqiqliyi arasında cəmi 0.25 faiz bəndi fərq var, yəni ölçmə etibarlıdır. Dördüncüsü, OneCycle və GPU-da augmentasiya sayəsində bütün öyrətmə təxminən iki dəqiqə çəkir. Vizuallaşdırmalar isə modelin həqiqətən obyektə baxdığını göstərir.</aside>
+</section>
+<section id="limits" data-transition="fade" style="background:#0D1321;color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px 128px 160px;display:flex;flex-direction:column;gap:56px">
+<div style="display:flex;flex-direction:column;gap:16px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">07 · İRƏLİYƏ BAXIŞ</p>
+<h2 style="font-size:64px;font-weight:600;line-height:1.1;color:#ECEFF4">Məhdudiyyətlər və növbəti addımlar</h2>
+</div>
+<div style="display:flex;flex-direction:row;gap:48px">
+<div style="flex:1;display:flex;flex-direction:column;gap:24px;background:#161E2E;border:1px solid #263247;border-top:4px solid #F2A65A;border-radius:16px;padding:40px 44px">
+<h3 style="font-size:36px;font-weight:600;color:#F2A65A">Məhdudiyyətlər</h3>
+<ul style="font-size:28px;line-height:1.4;color:#ECEFF4;display:flex;flex-direction:column;gap:16px">
+<li>Hər model bir dəfə, tək seed ilə öyrədilib: dəyişkənlik ölçülməyib</li>
+<li>32×32 ayırdetmə incə detalları itirir (pişik / it)</li>
+<li>Ehtimalların kalibrlənməsi yoxlanılmayıb</li>
+<li>Yalnız CIFAR-10: başqa bazaya köçürmə sınanmayıb</li>
+</ul>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:24px;background:#161E2E;border:1px solid #263247;border-top:4px solid #7AA2F7;border-radius:16px;padding:40px 44px">
+<h3 style="font-size:36px;font-weight:600;color:#7AA2F7">Növbəti addımlar</h3>
+<ul style="font-size:28px;line-height:1.4;color:#ECEFF4;display:flex;flex-direction:column;gap:16px">
+<li>Residual bağlantılar: ResNet-18 CIFAR-10-da adətən ~95%</li>
+<li>Güclü augmentasiya: Cutout, MixUp</li>
+<li>Test zamanı augmentasiya (TTA), daha uzun öyrətmə</li>
+<li>Bir neçə seed ilə təkrar: orta ± standart meyil</li>
+</ul>
+</div>
+</div>
+<p style="position:absolute;left:128px;bottom:64px;width:1000px;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">CIFAR-10 · CNN</p>
+<p style="position:absolute;right:128px;bottom:64px;width:200px;text-align:right;font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:24px;color:#8391A6">22</p>
+<aside>İşin məhdudiyyətlərini də qeyd etmək istəyirəm. Hər model bir dəfə, bir seed ilə öyrədilib, ona görə nəticənin seed-dən asılı dəyişkənliyi ölçülməyib. 32×32 ölçü incə detalları itirir və bu, pişik-it səhvlərinin əsas səbəbidir. Növbəti addım kimi residual bağlantılar əlavə etmək olar: ResNet-18 CIFAR-10-da adətən təxminən 95% verir. Cutout və MixUp kimi güclü augmentasiya, test zamanı augmentasiya və bir neçə seed ilə təkrarlama da nəticəni həm yaxşılaşdırar, həm də daha etibarlı edər.</aside>
+</section>
+<section id="thanks" data-transition="fade" style="background:radial-gradient(circle at 78% 32%, #1C2B4D 0%, #0D1321 62%);color:#ECEFF4;font-family:'IBM Plex Sans', Arial, sans-serif;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:48px">
+<p style="font-family:'IBM Plex Sans', Arial, sans-serif;font-size:24px;font-weight:600;color:#7AA2F7;letter-spacing:3px">SUALLAR VƏ MÜZAKİRƏ</p>
+<h1 style="font-size:120px;font-weight:600;line-height:1.05;color:#ECEFF4">Diqqətiniz üçün təşəkkürlər</h1>
+<div style="width:96px;height:4px;background:#F2A65A"></div>
+<div style="display:flex;flex-direction:row;gap:64px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-size:24px;color:#8391A6">Kod</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#ECEFF4">cnn_cifar10.ipynb</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-size:24px;color:#8391A6">Mühit</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#ECEFF4">PyTorch 2.13 · RTX 5070 Laptop</p>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<p style="font-size:24px;color:#8391A6">Təkrarlana bilmə</p>
+<p style="font-family:'IBM Plex Mono', 'Courier New', monospace;font-size:26px;color:#ECEFF4">seed 42 · ≈ 3 dəq tam notebook</p>
+</div>
+</div>
+<p style="font-size:28px;color:#9AA7BA">Nihat Qəribli · AzTU · Süni intellekt, sərbəst iş</p>
+<aside>Diqqətiniz üçün təşəkkür edirəm. Bütün kod, nəticələr və qrafiklər bir notebook-dadır; GPU ilə tam notebook təxminən 3 dəqiqəyə işləyir və eyni avadanlıqda eyni rəqəmləri verir. Suallarınızı məmnuniyyətlə cavablandıraram.</aside>
+</section>
+<div id="counter"></div>
+<script>
+  const slides = [...document.querySelectorAll('section')];
+  let i = Math.max(0, Math.min(slides.length - 1, parseInt(location.hash.slice(1) || '1') - 1));
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const x = (innerWidth - 1920 * s) / 2, y = (innerHeight - 1080 * s) / 2;
+    slides.forEach(el => el.style.transform = `translate(${x}px, ${y}px) scale(${s})`);
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    document.getElementById('counter').textContent = `${i + 1} / ${slides.length}`;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) show(i + 1);
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) show(i - 1);
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  addEventListener('click', e => show(e.clientX > innerWidth / 3 ? i + 1 : i - 1));
+  addEventListener('resize', fit);
+  if (location.search.includes('shot')) document.getElementById('counter').style.display = 'none';
+  fit(); show(i);
+</script>
+</body>
+</html>
