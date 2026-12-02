@@ -524,6 +524,14 @@ print(f"Sadə CNN-in val itkisi minimumu epoxa {int(np.argmin(hist_simple['val_l
       f"sonra artır (overfitting).")
 
 # %% [markdown]
+# **Qeyd.** Yuxarıdakı train dəqiqliyi öyrətmə zamanı, augmentasiya və dropout açıq ikən ölçülür, ona görə əsas model üçün train−val fərqini olduğundan kiçik göstərir. Ədalətli müqayisə üçün hər iki modelin saxlanmış ən yaxşı çəkisi augmentasiyasız train şəkillərində qiymətləndirilir:
+
+# %%
+for name, m, h in [("Sadə CNN", simple, hist_simple), ("VGG tipli CNN", model, hist_vgg)]:
+    clean = evaluate(m, Xtr, ytr)["acc"]
+    print(f"{name:15s} train (augmentasiyasız) {clean:.2%}   val {h['best_val_acc']:.2%}   fərq {clean - h['best_val_acc']:+.2%}")
+
+# %% [markdown]
 # ### 6.2. Siniflər üzrə dəqiqlik: baza model və əsas model
 
 # %%
@@ -701,15 +709,15 @@ print("Saxlanıldı: results.json, figures/, checkpoints/")
 #
 # **Yekun nəticələr (CIFAR-10 test dəsti, 10 000 şəkil):**
 #
-# | Model | Parametr | Test dəqiqliyi | Top-3 | Train−val fərqi | Öyrətmə vaxtı |
+# | Model | Parametr | Test dəqiqliyi | Top-3 | Train−val fərqi (augmentasiyasız train) | Öyrətmə vaxtı |
 # |---|---:|---:|---:|---:|---:|
-# | Sadə CNN | 545 098 | 70.70% | 92.19% | +27.3 pp | 31 s |
-# | **VGG tipli CNN** | **1 148 874** | **92.87%** | **99.16%** | **+4.0 pp** | 117 s |
+# | Sadə CNN | 545 098 | 70.70% | 92.19% | +25.8 pp | 31 s |
+# | **VGG tipli CNN** | **1 148 874** | **92.87%** | **99.16%** | **+6.0 pp** | 117 s |
 #
 # 1. **Baza seçimi.** CIFAR-10 balanslı bazadır: hər sinifdə test üçün 1 000 şəkil var. Buna görə dəqiqlik burada etibarlı metrikadır. Macro və weighted F1-in eyni çıxması (0.9286) da bunu təsdiq edir.
 # 2. **Əvvəlcədən emal.** Normallaşdırma statistikaları yalnız öyrətmə hissəsindən hesablanıb və test dəsti model seçimində istifadə olunmayıb. Bu iki addım məlumat sızmasının qarşısını alır. Validation (92.62%) və test (92.87%) dəqiqliyinin bir-birinə çox yaxın olması ölçmənin etibarlı olduğunu göstərir.
 # 3. **Arxitektura.** Əsas model parametr sayına görə baza modeldən cəmi 2.1 dəfə böyükdür, amma test dəqiqliyi 22 faiz bəndi yüksəkdir. Fərqi parametr sayı yaratmır, arxitektura qərarları yaradır: dərinlik, BatchNorm, Global Average Pooling və regulyarizasiya.
-# 4. **Öyrətmə.** Sadə CNN 20 epoxada öyrətmə dəstini demək olar ki, əzbərləyir (train 97.9%). Onun validation itkisi 6-cı epoxadan sonra artır, bu da klassik overfitting-dir. Əsas modeldə augmentasiya, dropout, weight decay və label smoothing bu fərqi 4 faiz bəndinə endirir. OneCycle cədvəli ilə model cəmi 40 epoxada (~2 dəqiqə) 92%-dən yuxarı dəqiqliyə çatır.
+# 4. **Öyrətmə.** Sadə CNN 20 epoxada öyrətmə dəstini demək olar ki, əzbərləyir (train 97.9%). Onun validation itkisi 6-cı epoxadan sonra artır, bu da klassik overfitting-dir. Əsas modeldə augmentasiya, dropout, weight decay və label smoothing train−val fərqini 25.8-dən 6.0 faiz bəndinə endirir (hər iki model üçün augmentasiyasız train şəkillərində, ən yaxşı çəki ilə; öyrətmə zamanı ölçülən fərq 4.0 pp-dir). OneCycle cədvəli ilə model cəmi 40 epoxada (~2 dəqiqə) 92%-dən yuxarı dəqiqliyə çatır.
 # 5. **Qiymətləndirmə.** Ən asan siniflər avtomobil və gəmidir (F1 ≈ 0.96), ən çətini pişikdir (F1 0.86, recall 84.8%). Səhvlərin ən böyük qrupu pişik↔it cütüdür (137 şəkil), ondan sonra avtomobil↔yük maşını (55) gəlir. Hər iki cüt vizual olaraq bir-birinə ən yaxın siniflərdir və 32×32 ölçüdə onları ayıran detallar (qulaq forması, kuzovun arxası) bir neçə pikselə sığır.
 # 6. **Vizuallaşdırma.** Grad-CAM xəritələri modelin fona deyil, obyektin özünə baxdığını göstərir. Xüsusiyyət xəritələrində 1-ci blok kənarları və teksturanı tutur, 3-cü blok isə obyektin yerini aktivləşdirir. t-SNE proyeksiyasında 10 sinif ayrı çoxluqlar əmələ gətirir. Pişik və it çoxluqları bir-birinə bitişikdir; nəqliyyat vasitələri (avtomobil, yük maşını, gəmi, təyyarə) bir tərəfdə, heyvanlar isə digər tərəfdə qruplaşır. Deməli model semantik baxımdan mənalı təmsilçiliklər öyrənib.
 #
