@@ -14,6 +14,8 @@ Süni intellekt fənni üzrə sərbəst iş. CIFAR-10 bazasında 10 sinifli şə
 | `results.json` | Bütün metrikalar və öyrənmə tarixçəsi |
 | `checkpoints/` | Öyrədilmiş modellərin çəkiləri |
 | `prezentasiya.pptx` | 26 slaydlıq təqdimat (qeydlərdə çıxış mətni ilə) |
+| `Serbest_is_CNN_CIFAR10.docx` | 20 səhifəlik yazılı hesabat (Word), təqdimatın ardıcıllığı ilə |
+| `report/` | Hesabatı yaradan skript (`build_report.py`) və sxem şəkilləri |
 | `CNN_izah.html` | CNN-in sıfırdan izahı, kod bələdçisi və müdafiə sualları (brauzerdə açılır, interaktiv) |
 
 CIFAR-10 repoda saxlanılmır: notebook ilk dəfə işə salınanda onu avtomatik olaraq `data/` qovluğuna yükləyir (~170 MB).
